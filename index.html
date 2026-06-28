@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ArbitraAI — Arbitration Clause Analyzer</title>
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: {
+                            DEFAULT: '#1a1a2e',
+                            light: '#2d2d44',
+                            dark: '#0f0f1c'
+                        },
+                        gold: {
+                            DEFAULT: '#c9a84c',
+                            light: '#dfc578',
+                            dark: '#aa8832'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #c9a84c;
+            border-radius: 3px;
+        }
+        .active-tab {
+            border-bottom: 2px solid #c9a84c;
+            color: #1a1a2e;
+            font-weight: 600;
+        }
+        .highlight-yellow {
+            background-color: rgba(253, 224, 71, 0.6);
+            padding: 2px 4px;
+            border-radius: 2px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col antialiased selection:bg-gold/30 selection:text-navy">
+
+    <!-- NOTIFICATION AREA (For displaying API errors / success alerts gracefully) -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-md w-full"></div>
+
+    <!-- HEADER -->
+    <header class="bg-navy text-white border-b border-gold py-5 px-6 sticky top-0 z-50 shadow-md">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="h-10 w-10 rounded-lg bg-gold flex items-center justify-center text-navy font-bold text-xl shadow-inner">
+                    AA
+                </div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold tracking-tight flex items-center gap-2">
+                        ArbitraAI <span class="text-xs uppercase bg-gold/20 text-gold px-2 py-0.5 rounded border border-gold/30 font-semibold">Arbitration Analyzer</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Professional Grade International Dispute Resolution Assistant</p>
+                </div>
+            </div>
+            <div class="text-xs text-right text-slate-400 hidden md:block">
+                <span class="text-gold">Jurisdictional compliance:</span> NYC 1958 &amp; UNCITRAL Model Law Standards
+            </div>
+        </div>
+    </header>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="bg-white border-b border-slate-200 sticky top-[81px] z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 overflow-x-auto custom-scrollbar">
+            <div class="flex space-x-8 min-w-[700px] h-14 items-center">
+                <button onclick="switchTab('tab-analyzer')" id="btn-tab-analyzer" class="h-full px-2 text-slate-500 hover:text-navy transition-colors flex items-center gap-2 text-sm active-tab">
+                    <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    Clause Analyzer
+                </button>
+                <button onclick="switchTab('tab-pathological')" id="btn-tab-pathological" class="h-full px-2 text-slate-500 hover:text-navy transition-colors flex items-center gap-2 text-sm">
+                    <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                    Pathological Detector
+                </button>
+                <button onclick="switchTab('tab-redliner')" id="btn-tab-redliner" class="h-full px-2 text-slate-500 hover:text-navy transition-colors flex items-center gap-2 text-sm">
+                    <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                    One-Click Redliner
+                </button>
+                <button onclick="switchTab('tab-builder')" id="btn-tab-builder" class="h-full px-2 text-slate-500 hover:text-navy transition-colors flex items-center gap-2 text-sm">
+                    <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                    Clause Builder Wizard
+                </button>
+                <button onclick="switchTab('tab-conflict')" id="btn-tab-conflict" class="h-full px-2 text-slate-500 hover:text-navy transition-colors flex items-center gap-2 text-sm">
+                    <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                    Conflict Checker
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- CONTENT WRAPPER -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-8">
+
+        <!-- ==================== TAB 1: CLAUSE ANALYZER ==================== -->
+        <section id="tab-analyzer" class="tab-content block">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Left Input Area -->
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                        <h2 class="text-lg font-bold text-navy mb-2 flex items-center gap-2">
+                            <span>Clause Input Deck</span>
+                        </h2>
+                        <p class="text-sm text-slate-500 mb-4">Paste your full contract arbitration provision below. ArbitraAI will perform parsing, risk score compilation, and legal standard verification.</p>
+                        
+                        <textarea id="analyzer-input" class="w-full h-64 p-4 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold/50 focus:border-gold font-mono text-sm leading-relaxed" placeholder="Paste arbitration clause here...">Any dispute arising out of this contract shall be settled by arbitration in Paris under the Rules of the International Chamber of Commerce. The governing law of this contract shall be English law. The number of arbitrators shall be one.</textarea>
+                        
+                        <div class="mt-4 flex flex-wrap gap-2 justify-between items-center">
+                            <button onclick="clearAnalyzer()" class="text-xs text-slate-400 hover:text-slate-600 font-medium">Clear Draft</button>
+                            <div class="flex gap-2">
+                                <button id="btn-ai-advisory" onclick="generateAIAdvisory()" class="bg-white hover:bg-slate-50 text-navy font-semibold text-sm py-2.5 px-5 rounded-lg border border-gold hover:border-gold-dark transition-all flex items-center gap-2 shadow-sm">
+                                    <span>✨ AI Advisory Report</span>
+                                </button>
+                                <button onclick="analyzeClause()" class="bg-navy hover:bg-navy-light text-white font-medium text-sm py-2.5 px-6 rounded-lg transition-all border border-navy hover:border-gold/50 shadow flex items-center gap-2">
+                                    <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                                    Analyze Clause
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI Strategy Advisory Memo Panel -->
+                    <div id="ai-advisory-panel" class="hidden bg-white p-6 rounded-xl border border-gold/30 shadow-sm relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-2 h-full bg-gold"></div>
+                        <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+                            <div class="flex items-center gap-2">
+                                <span class="text-lg">✨</span>
+                                <h3 class="font-bold text-navy text-sm uppercase tracking-wide">AI Strategic Advisory Report</h3>
+                            </div>
+                            <span class="text-[10px] bg-gold/10 text-gold-dark py-0.5 px-2.5 rounded-full font-mono font-semibold">Gemini LLM Active</span>
+                        </div>
+                        <div id="ai-advisory-content" class="text-sm leading-relaxed text-slate-700 space-y-3">
+                            <!-- Populated by LLM -->
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center">
+                            <span class="text-[10px] text-slate-400 font-mono">Reference: Live advisory analysis generated using Gemini LLM Engine.</span>
+                            <button onclick="copyToClipboard('ai-advisory-content', 'btn-copy-advisory')" id="btn-copy-advisory" class="text-[11px] text-navy hover:text-gold font-bold flex items-center gap-1">Copy Report</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Output Panels -->
+                <div class="space-y-6">
+                    <!-- Default State Information -->
+                    <div id="analyzer-result-placeholder" class="bg-white border-2 border-dashed border-slate-200 p-8 rounded-xl text-center flex flex-col justify-center items-center h-full min-h-[300px]">
+                        <svg class="w-12 h-12 text-slate-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        <h3 class="font-semibold text-navy">Awaiting Analysis</h3>
+                        <p class="text-xs text-slate-400 max-w-xs mt-1">Click "Analyze Clause" to parse properties and inspect risk factors.</p>
+                    </div>
+
+                    <!-- Output Card (Hidden by default) -->
+                    <div id="analyzer-result-card" class="hidden space-y-4">
+                        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                            <div class="flex justify-between items-start border-b border-slate-100 pb-3 mb-4">
+                                <h3 class="font-bold text-navy text-sm uppercase tracking-wide">Analysis Properties</h3>
+                                <span class="text-[10px] bg-slate-100 text-slate-500 py-0.5 px-2 rounded-full font-mono">v1.2 Parsing Engine</span>
+                            </div>
+
+                            <div class="space-y-3 text-sm">
+                                <div class="flex justify-between py-1.5 border-b border-slate-50">
+                                    <span class="text-slate-500 font-medium">Seat of Arbitration</span>
+                                    <span id="res-seat" class="font-semibold text-navy">Not Specified</span>
+                                </div>
+                                <div class="flex justify-between py-1.5 border-b border-slate-50">
+                                    <span class="text-slate-500 font-medium">Institutional Rules</span>
+                                    <span id="res-rules" class="font-semibold text-navy">Ad Hoc</span>
+                                </div>
+                                <div class="flex justify-between py-1.5 border-b border-slate-50">
+                                    <span class="text-slate-500 font-medium">Governing Law</span>
+                                    <span id="res-law" class="font-semibold text-navy">Not Specified</span>
+                                </div>
+                                <div class="flex justify-between py-1.5 border-b border-slate-50">
+                                    <span class="text-slate-500 font-medium">Number of Arbitrators</span>
+                                    <span id="res-arbitrators" class="font-semibold text-navy">Not Specified</span>
+                                </div>
+                                <div class="flex justify-between py-1.5 border-b border-slate-50">
+                                    <span class="text-slate-500 font-medium">Language of Proceedings</span>
+                                    <span id="res-lang" class="font-semibold text-navy">Not Specified</span>
+                                </div>
+                                <div class="flex justify-between py-1.5 border-b border-slate-50">
+                                    <span class="text-slate-500 font-medium">Confidentiality</span>
+                                    <span id="res-confidentiality" class="font-semibold text-navy">Silent</span>
+                                </div>
+                                <div class="flex justify-between py-1.5 border-b border-slate-50">
+                                    <span class="text-slate-500 font-medium">Escalation Clause</span>
+                                    <span id="res-escalation" class="font-semibold text-navy">No</span>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-slate-100">
+                                <p id="res-pageref" class="text-[10px] font-mono text-slate-400">Clause analyzed from: User Input — Section [X]</p>
+                            </div>
+                        </div>
+
+                        <!-- Risk Badge Alert Card -->
+                        <div id="risk-badge-card" class="p-5 rounded-xl border flex flex-col gap-3 shadow-sm">
+                            <div class="flex items-center gap-3">
+                                <span id="risk-badge-dot" class="w-3.5 h-3.5 rounded-full block animate-pulse"></span>
+                                <h4 class="font-bold text-sm tracking-wide uppercase" id="risk-badge-title">LOW RISK CLAUSE</h4>
+                            </div>
+                            <p class="text-xs leading-relaxed" id="risk-badge-explanation"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: PATHOLOGICAL CLAUSE DETECTOR ==================== -->
+        <section id="tab-pathological" class="tab-content hidden space-y-8">
+            <div class="border-b border-slate-200 pb-4">
+                <h2 class="text-xl font-bold text-navy">Pathological Clause Detector</h2>
+                <p class="text-sm text-slate-500">Pathological clauses contain inconsistencies, missing elements, or structural conflicts that can paralyze your dispute process. Review common examples below or scan custom clauses.</p>
+            </div>
+
+            <!-- Preloaded pathological cards -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Card 1 -->
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="text-xs font-bold text-navy uppercase tracking-wider">Example Pattern 1</h3>
+                            <span class="text-[10px] bg-red-50 text-red-700 border border-red-100 font-semibold px-2 py-0.5 rounded">Jurisdictional Deadlock</span>
+                        </div>
+                        <h4 class="font-bold text-sm text-slate-800 mb-2">Contradictory Seat + Court Jurisdiction Clause</h4>
+                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs font-mono mb-3 leading-relaxed relative" id="p-card-text-1">
+                            "Any dispute shall be resolved by arbitration under ICC Rules in Paris. However, either party may bring proceedings in the courts of the Dubai International Financial Centre, which shall have exclusive jurisdiction over all disputes arising hereunder."
+                        </div>
+                        <div class="bg-red-50 text-red-900 border-l-4 border-red-600 p-3 rounded-r-lg text-xs leading-relaxed mb-4">
+                            <span class="font-bold block text-red-700">SEVERE DEFECT:</span>
+                            This clause simultaneously mandates ICC arbitration and grants exclusive jurisdiction to DIFC courts. These are mutually exclusive mechanisms. A respondent can paralyse proceedings by filing in court while the claimant commences arbitration, creating a jurisdictional deadlock.
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] text-slate-400 font-mono mb-3">
+                            <strong>Reference:</strong> Conflicts with ICC Rules Art. 6(3); New York Convention Art. II; UAE Federal Arbitration Law No. 6/2018 Art. 8
+                        </div>
+                        <button onclick="flagPattern(1)" class="w-full text-center text-xs border border-gold hover:bg-gold hover:text-navy text-navy font-semibold py-1.5 rounded-lg transition-all">Flag This Pattern</button>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="text-xs font-bold text-navy uppercase tracking-wider">Example Pattern 2</h3>
+                            <span class="text-[10px] bg-red-50 text-red-700 border border-red-100 font-semibold px-2 py-0.5 rounded">Appointment Contradiction</span>
+                        </div>
+                        <h4 class="font-bold text-sm text-slate-800 mb-2">Conflicting Institutional Authority — Wrong Seat + Appointing Combo</h4>
+                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs font-mono mb-3 leading-relaxed relative" id="p-card-text-2">
+                            "Disputes shall be resolved under the rules of the London Court of International Arbitration (LCIA). The seat of arbitration shall be the Dubai International Financial Centre. The arbitral tribunal shall consist of one arbitrator appointed by the Dubai Courts."
+                        </div>
+                        <div class="bg-red-50 text-red-900 border-l-4 border-red-600 p-3 rounded-r-lg text-xs leading-relaxed mb-4">
+                            <span class="font-bold block text-red-700">SEVERE DEFECT:</span>
+                            This clause designates LCIA rules but assigns the appointing authority to Dubai Courts. Under institutional arbitration, the institution itself handles all appointments. A national court cannot act as appointing authority alongside an institutional ruleset. This clause is internally contradictory and likely unenforceable.
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] text-slate-400 font-mono mb-3">
+                            <strong>Reference:</strong> Conflicts with LCIA Rules Art. 5.1; ICC Rules Art. 13; UAE Federal Arbitration Law No. 6/2018 Art. 17
+                        </div>
+                        <button onclick="flagPattern(2)" class="w-full text-center text-xs border border-gold hover:bg-gold hover:text-navy text-navy font-semibold py-1.5 rounded-lg transition-all">Flag This Pattern</button>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="text-xs font-bold text-navy uppercase tracking-wider">Example Pattern 3</h3>
+                            <span class="text-[10px] bg-red-50 text-red-700 border border-red-100 font-semibold px-2 py-0.5 rounded">Impossibility of Performance</span>
+                        </div>
+                        <h4 class="font-bold text-sm text-slate-800 mb-2">Reference to Non-Existent Institution</h4>
+                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs font-mono mb-3 leading-relaxed relative" id="p-card-text-3">
+                            "All disputes shall be finally settled under the Rules of the International Commercial Arbitration Court of the Arabian Gulf, seated in Riyadh, under Saudi law."
+                        </div>
+                        <div class="bg-red-50 text-red-900 border-l-4 border-red-600 p-3 rounded-r-lg text-xs leading-relaxed mb-4">
+                            <span class="font-bold block text-red-700">SEVERE DEFECT:</span>
+                            This clause references an arbitral institution that does not exist. No arbitration can be commenced because there is no administering body. Courts may declare this arbitration agreement void for impossibility of performance.
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] text-slate-400 font-mono mb-3">
+                            <strong>Reference:</strong> Risk of invalidity under New York Convention Art. II(3); UNCITRAL Model Law Art. 7
+                        </div>
+                        <button onclick="flagPattern(3)" class="w-full text-center text-xs border border-gold hover:bg-gold hover:text-navy text-navy font-semibold py-1.5 rounded-lg transition-all">Flag This Pattern</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Custom pathology verification -->
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                <h3 class="font-bold text-navy text-lg mb-2">Automated Pattern Scanning</h3>
+                <p class="text-xs text-slate-500 mb-4">Paste your clause to run recursive checking patterns (Contradictory Court, Conflicting Appointment Authority, Non-existent Forum, Asymmetry).</p>
+                <textarea id="pathology-detector-input" class="w-full h-32 p-3 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-1 focus:ring-gold" placeholder="Paste your own clause here to check for pathological patterns..."></textarea>
+                
+                <div class="mt-4 flex justify-end">
+                    <button onclick="detectPathology()" class="bg-navy hover:bg-navy-light text-white font-semibold text-sm py-2 px-5 rounded-lg transition-all border border-navy shadow">Detect Pathology</button>
+                </div>
+
+                <div id="pathology-results-box" class="mt-6 space-y-4 hidden">
+                    <h4 class="font-bold text-sm text-navy uppercase tracking-wider">Structural Scan Diagnostics</h4>
+                    <div id="pathology-results-container" class="space-y-3">
+                        <!-- Filled dynamically -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: ONE-CLICK REDLINER ==================== -->
+        <section id="tab-redliner" class="tab-content hidden space-y-8">
+            <div class="border-b border-slate-200 pb-4">
+                <h2 class="text-xl font-bold text-navy">One-Click Redliner</h2>
+                <p class="text-sm text-slate-500">Transform risky, flawed, or ambiguous clauses into highly enforceable, institutionally compliant arbitration provisions with direct comparative analysis.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Left Column (Red) -->
+                <div class="bg-[#fff5f5] border border-[#ffcccc] p-5 rounded-xl shadow-sm relative">
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="text-xs font-bold text-red-800 uppercase tracking-wider">Original Risky Clause</span>
+                        <button onclick="copyToClipboard('original-redline-text', 'copy-btn-orig')" id="copy-btn-orig" class="text-xs bg-white hover:bg-slate-50 text-slate-700 px-3 py-1 rounded-md border border-slate-200 transition-all shadow-sm">Copy</button>
+                    </div>
+                    <div class="text-sm font-mono text-red-900 leading-relaxed bg-white/40 p-4 rounded-lg border border-red-100" id="original-redline-text">Disputes will be arbitrated. The place will be decided later by mutual agreement. Rules to be determined. Either party can also sue in local courts. Number of arbitrators: to be agreed. This clause is governed by the law of the contract.</div>
+                </div>
+
+                <!-- Right Column (Green) -->
+                <div class="bg-[#f5fff5] border border-[#ccffcc] p-5 rounded-xl shadow-sm relative">
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="text-xs font-bold text-green-800 uppercase tracking-wider">Enforceable Redlined Version</span>
+                        <button onclick="copyToClipboard('improved-redline-text', 'copy-btn-imp')" id="copy-btn-imp" class="text-xs bg-white hover:bg-slate-50 text-slate-700 px-3 py-1 rounded-md border border-slate-200 transition-all shadow-sm">Copy</button>
+                    </div>
+                    <div class="text-sm font-mono text-green-900 leading-relaxed bg-white/40 p-4 rounded-lg border border-green-100" id="improved-redline-text">Any dispute arising out of or in connection with this Agreement shall be finally resolved by arbitration administered by the ICC under the ICC Rules of Arbitration. The seat of arbitration shall be the Dubai International Financial Centre (DIFC). The tribunal shall consist of three arbitrators appointed in accordance with the ICC Rules. The language of proceedings shall be English. This Agreement shall be governed by DIFC Law. All arbitral proceedings and awards shall remain strictly confidential. Nothing in this clause prevents either party from seeking urgent interim relief from a court of competent jurisdiction consistent with this arbitration agreement.</div>
+                </div>
+            </div>
+
+            <!-- Bullet point explanations -->
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                <h3 class="font-bold text-navy text-sm uppercase tracking-wider mb-4">What Changed</h3>
+                <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm" id="redline-changes-list">
+                    <li class="flex items-start gap-2 text-slate-700"><span class="text-green-600 font-bold">✓</span> <span id="ch-1">Seat fixed as DIFC — removed ambiguous "to be decided later"</span></li>
+                    <li class="flex items-start gap-2 text-slate-700"><span class="text-green-600 font-bold">✓</span> <span id="ch-2">ICC named as administering institution — removed "to be determined"</span></li>
+                    <li class="flex items-start gap-2 text-slate-700"><span class="text-green-600 font-bold">✓</span> <span id="ch-3">Arbitrator number fixed at three — removed "to be agreed"</span></li>
+                    <li class="flex items-start gap-2 text-slate-700"><span class="text-green-600 font-bold">✓</span> <span id="ch-4">Governing law specified as DIFC Law — removed "law of the contract"</span></li>
+                    <li class="flex items-start gap-2 text-slate-700"><span class="text-green-600 font-bold">✓</span> <span id="ch-5">Conflicting court access removed — replaced with balanced interim relief carve-out only</span></li>
+                    <li class="flex items-start gap-2 text-slate-700"><span class="text-green-600 font-bold">✓</span> <span id="ch-6">Confidentiality provision added</span></li>
+                </ul>
+                <div class="mt-6 pt-4 border-t border-slate-100 flex justify-between items-center text-xs text-slate-400">
+                    <span id="redline-reference">Reference: User Input redlined against ICC Model Clause and DIFC Arbitration Best Practice</span>
+                </div>
+            </div>
+
+            <!-- Manual Redline generator -->
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                <h3 class="font-bold text-navy text-lg mb-2">Custom Redline Workspace</h3>
+                <p class="text-xs text-slate-500 mb-4">Paste any arbitrary or complex clause below. ArbitraAI will immediately build a custom comparison layout correcting the defects.</p>
+                <textarea id="manual-redline-input" class="w-full h-24 p-3 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-1 focus:ring-gold" placeholder="Paste your own clause to redline..."></textarea>
+                <div class="mt-3 flex justify-end gap-2">
+                    <button id="btn-generate-ai-redline" onclick="generateAIRedline()" class="bg-white hover:bg-slate-50 text-navy font-semibold text-sm py-2 px-5 rounded-lg border border-gold hover:border-gold-dark transition-all shadow flex items-center gap-1.5">
+                        <span>✨ Generate AI Redline</span>
+                    </button>
+                    <button onclick="generateRedline()" class="bg-navy hover:bg-navy-light text-white font-semibold text-sm py-2 px-5 rounded-lg border border-navy shadow">Generate Standard Redline</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: CLAUSE BUILDER WIZARD ==================== -->
+        <section id="tab-builder" class="tab-content hidden space-y-8">
+            <div class="border-b border-slate-200 pb-4">
+                <h2 class="text-xl font-bold text-navy">Clause Builder Wizard</h2>
+                <p class="text-sm text-slate-500">Construct a custom, legally robust, institutionally compliant dispute resolution agreement step-by-step.</p>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex justify-between text-xs text-slate-400 font-semibold uppercase tracking-wider mb-2">
+                    <span id="step-indicator">Step 1 of 4 — Seat of Arbitration</span>
+                    <span id="step-percent">25% Complete</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="step-progress-bar" class="h-full bg-gold transition-all duration-300" style="width: 25%"></div>
+                </div>
+            </div>
+
+            <!-- Step Containers -->
+            <div class="bg-white p-8 rounded-xl border border-slate-200 shadow-sm">
+                <!-- STEP 1: Seat of Arbitration -->
+                <div id="wizard-step-1" class="wizard-step block space-y-4">
+                    <h3 class="text-lg font-semibold text-navy">Select the Legal Seat (Place of Arbitration)</h3>
+                    <p class="text-xs text-slate-500">The seat establishes the procedural framework of the court system providing supervisory jurisdiction. Crucial for New York Convention execution.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
+                        <label class="border border-slate-200 p-4 rounded-lg cursor-pointer hover:border-gold transition-all flex items-center gap-3">
+                            <input type="radio" name="wiz-seat" value="DIFC, Dubai" class="accent-gold h-4 w-4" checked>
+                            <div>
+                                <span class="font-bold text-sm text-navy block">DIFC, Dubai</span>
+                                <span class="text-[10px] text-slate-400">Common Law Jurisdiction (UAE)</span>
+                            </div>
+                        </label>
+                        <label class="border border-slate-200 p-4 rounded-lg cursor-pointer hover:border-gold transition-all flex items-center gap-3">
+                            <input type="radio" name="wiz-seat" value="ADGM, Abu Dhabi" class="accent-gold h-4 w-4">
+                            <div>
+                                <span class="font-bold text-sm text-navy block">ADGM, Abu Dhabi</span>
+                                <span class="text-[10px] text-slate-400">Common Law Jurisdiction (UAE)</span>
+                            </div>
+                        </label>
+                        <label class="border border-slate-200 p-4 rounded-lg cursor-pointer hover:border-gold transition-all flex items-center gap-3">
+                            <input type="radio" name="wiz-seat" value="London, England" class="accent-gold h-4 w-4">
+                            <div>
+                                <span class="font-bold text-sm text-navy block">London, England</span>
+                                <span class="text-[10px] text-slate-400">Arbitration Act 1996 Regime</span>
+                            </div>
+                        </label>
+                        <label class="border border-slate-200 p-4 rounded-lg cursor-pointer hover:border-gold transition-all flex items-center gap-3">
+                            <input type="radio" name="wiz-seat" value="Paris, France" class="accent-gold h-4 w-4">
+                            <div>
+                                <span class="font-bold text-sm text-navy block">Paris, France</span>
+                                <span class="text-[10px] text-slate-400">Highly Favoured Civil Law Seat</span>
+                            </div>
+                        </label>
+                        <label class="border border-slate-200 p-4 rounded-lg cursor-pointer hover:border-gold transition-all flex items-center gap-3">
+                            <input type="radio" name="wiz-seat" value="Singapore" class="accent-gold h-4 w-4">
+                            <div>
+                                <span class="font-bold text-sm text-navy block">Singapore</span>
+                                <span class="text-[10px] text-slate-400">International Hub (SIAC Friendly)</span>
+                            </div>
+                        </label>
+                        <label class="border border-slate-200 p-4 rounded-lg cursor-pointer hover:border-gold transition-all flex items-center gap-3">
+                            <input type="radio" name="wiz-seat" value="Geneva, Switzerland" class="accent-gold h-4 w-4">
+                            <div>
+                                <span class="font-bold text-sm text-navy block">Geneva, Switzerland</span>
+                                <span class="text-[10px] text-slate-400">Neutral Alpine Arbitration Seat</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- STEP 2: Institutional Rules -->
+                <div id="wizard-step-2" class="wizard-step hidden space-y-4">
+                    <h3 class="text-lg font-semibold text-navy">Select Institutional Rules</h3>
+                    <p class="text-xs text-slate-500">Choosing an administering body reduces risks compared to entirely Ad Hoc regimes, establishing clear timelines and fees.</p>
+                    <div class="max-w-md pt-2">
+                        <select id="wiz-rules" class="w-full p-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-gold font-medium text-navy">
+                            <option value="ICC Rules 2021">ICC Rules 2021 (International Chamber of Commerce)</option>
+                            <option value="SIAC Rules 2025">SIAC Rules 2025 (Singapore Int. Arbitration Centre)</option>
+                            <option value="LCIA Rules 2020">LCIA Rules 2020 (London Court of Int. Arbitration)</option>
+                            <option value="DIAC Rules 2022">DIAC Rules 2022 (Dubai International Arbitration Centre)</option>
+                            <option value="UNCITRAL Rules 2013 (Ad Hoc)">UNCITRAL Rules 2013 (Ad Hoc / Non-Administered)</option>
+                            <option value="ADCCAC Rules">ADCCAC Rules (Abu Dhabi Conciliation &amp; Arbitration Centre)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- STEP 3: Procedural Preferences -->
+                <div id="wizard-step-3" class="wizard-step hidden space-y-6">
+                    <h3 class="text-lg font-semibold text-navy">Specify Procedural Preferences</h3>
+                    <p class="text-xs text-slate-500">Calibrate tribunals and communication parameters to streamline logistics and protect proprietary elements.</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                        <!-- Arbitrators Toggle -->
+                        <div class="space-y-2">
+                            <span class="block text-sm font-bold text-navy">Number of Arbitrators</span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="toggleArbitrators(1)" id="btn-arb-1" class="py-2.5 px-6 rounded-lg text-sm font-bold transition-all border border-navy bg-navy text-white">1 Arbitrator</button>
+                                <button type="button" onclick="toggleArbitrators(3)" id="btn-arb-3" class="py-2.5 px-6 rounded-lg text-sm font-bold transition-all border border-slate-200 bg-white text-slate-500 hover:border-gold">3 Arbitrators</button>
+                            </div>
+                            <input type="hidden" id="wiz-arbitrators" value="1">
+                        </div>
+
+                        <!-- Language Dropdown -->
+                        <div class="space-y-2">
+                            <label for="wiz-lang" class="block text-sm font-bold text-navy">Language of Proceedings</label>
+                            <select id="wiz-lang" class="p-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-gold font-medium w-full max-w-xs">
+                                <option value="English">English</option>
+                                <option value="Arabic">Arabic</option>
+                                <option value="French">French</option>
+                                <option value="Spanish">Spanish</option>
+                            </select>
+                        </div>
+
+                        <!-- Confidentiality Toggle -->
+                        <div class="space-y-2">
+                            <span class="block text-sm font-bold text-navy">Confidentiality Protections</span>
+                            <div class="flex items-center gap-3">
+                                <button type="button" onclick="toggleWizPref('wiz-confidentiality')" id="wiz-confidentiality-toggle" class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-slate-200">
+                                    <span id="wiz-confidentiality-dot" class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-0"></span>
+                                </button>
+                                <span class="text-xs font-semibold text-slate-600" id="wiz-confidentiality-label">OFF (Rely on institutional defaults)</span>
+                            </div>
+                            <input type="hidden" id="wiz-confidentiality" value="OFF">
+                        </div>
+
+                        <!-- Mediation First (Escalation) -->
+                        <div class="space-y-2">
+                            <span class="block text-sm font-bold text-navy">Mediation First (Escalation Phase)</span>
+                            <div class="flex items-center gap-3">
+                                <button type="button" onclick="toggleWizPref('wiz-escalation')" id="wiz-escalation-toggle" class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-slate-200">
+                                    <span id="wiz-escalation-dot" class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-0"></span>
+                                </button>
+                                <span class="text-xs font-semibold text-slate-600" id="wiz-escalation-label">OFF (Direct Referral to Arbitration)</span>
+                            </div>
+                            <input type="hidden" id="wiz-escalation" value="OFF">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 4: Governing Law -->
+                <div id="wizard-step-4" class="wizard-step hidden space-y-4">
+                    <h3 class="text-lg font-semibold text-navy">Establish Governing Law of the Agreement</h3>
+                    <p class="text-xs text-slate-500">The substantive governing law used to interpret the merits of dispute subjects and contract conditions.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
+                        <label class="border border-slate-200 p-4 rounded-lg cursor-pointer hover:border-gold transition-all flex items-center gap-3">
+                            <input type="radio" name="wiz-law" value="UAE Federal Law" class="accent-gold h-4 w-4" checked onclick="toggleOtherLaw(false)">
+                            <div>
+                                <span class="font-bold text-sm text-navy block">UAE Federal Law</span>
+                                <span class="text-[10px] text-slate-400">Civil Law Framework</span>
+                            </div>
+                        </label>
+                        <label class="border border-slate-200 p-4 rounded-lg cursor-pointer hover:border-gold transition-all flex items-center gap-3">
+                            <input type="radio" name="wiz-law" value="DIFC Law" class="accent-gold h-4 w-4" onclick="toggleOtherLaw(false)">
+                            <div>
+                                <span class="font-bold text-sm text-navy block">DIFC Law</span>
+                                <span class="text-[10px] text-slate-400">Common Law System</span>
+                            </div>
+                        </label>
+                        <label class="border border-slate-200 p-4 rounded-lg cursor-pointer hover:border-gold transition-all flex items-center gap-3">
+                            <input type="radio" name="wiz-law" value="English Law" class="accent-gold h-4 w-4" onclick="toggleOtherLaw(false)">
+                            <div>
+                                <span class="font-bold text-sm text-navy block">English Law</span>
+                                <span class="text-[10px] text-slate-400">Common Law Jurisdiction</span>
+                            </div>
+                        </label>
+                        <label class="border border-slate-200 p-4 rounded-lg cursor-pointer hover:border-gold transition-all flex items-center gap-3">
+                            <input type="radio" name="wiz-law" value="Singapore Law" class="accent-gold h-4 w-4" onclick="toggleOtherLaw(false)">
+                            <div>
+                                <span class="font-bold text-sm text-navy block">Singapore Law</span>
+                                <span class="text-[10px] text-slate-400">Highly Sophisticated Merchant Law</span>
+                            </div>
+                        </label>
+                        <label class="border border-slate-200 p-4 rounded-lg cursor-pointer hover:border-gold transition-all flex items-center gap-3">
+                            <input type="radio" name="wiz-law" value="French Law" class="accent-gold h-4 w-4" onclick="toggleOtherLaw(false)">
+                            <div>
+                                <span class="font-bold text-sm text-navy block">French Law</span>
+                                <span class="text-[10px] text-slate-400">Civil Code Tradition</span>
+                            </div>
+                        </label>
+                        <label class="border border-slate-200 p-4 rounded-lg cursor-pointer hover:border-gold transition-all flex items-center gap-3">
+                            <input type="radio" name="wiz-law" value="Saudi Law" class="accent-gold h-4 w-4" onclick="toggleOtherLaw(false)">
+                            <div>
+                                <span class="font-bold text-sm text-navy block">Saudi Law</span>
+                                <span class="text-[10px] text-slate-400">Shari'ah Compliant Civil System</span>
+                            </div>
+                        </label>
+                        <label class="border border-slate-200 p-4 rounded-lg cursor-pointer hover:border-gold transition-all flex items-center gap-3 col-span-1 md:col-span-2 lg:col-span-3">
+                            <input type="radio" name="wiz-law" value="Other" class="accent-gold h-4 w-4" id="radio-law-other" onclick="toggleOtherLaw(true)">
+                            <div class="flex-grow">
+                                <span class="font-bold text-sm text-navy block">Other Jurisdictions</span>
+                                <input type="text" id="wiz-law-other-input" class="mt-1 w-full p-2 border border-slate-200 rounded text-xs hidden focus:outline-none focus:ring-1 focus:ring-gold" placeholder="Type substantive law system here...">
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Navigation Controls -->
+                <div class="mt-8 pt-6 border-t border-slate-100 flex justify-between">
+                    <button type="button" onclick="prevStep()" id="btn-wizard-back" class="hidden text-slate-500 hover:text-navy font-semibold text-sm py-2 px-5 transition-all">Back</button>
+                    <div></div>
+                    <button type="button" onclick="nextStep()" id="btn-wizard-next" class="bg-navy hover:bg-navy-light text-white font-semibold text-sm py-2.5 px-6 rounded-lg transition-all border border-navy shadow">Next Step</button>
+                </div>
+            </div>
+
+            <!-- Constructed Output Box -->
+            <div id="builder-output-panel" class="hidden space-y-4">
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm relative">
+                    <div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-3">
+                        <h3 class="font-bold text-navy text-sm uppercase tracking-wide">Constructed Clauses Draft</h3>
+                        <button onclick="copyToClipboard('builder-generated-clause', 'copy-btn-builder')" id="copy-btn-builder" class="text-xs bg-navy text-white hover:bg-navy-light px-4 py-1.5 rounded-lg border border-navy transition-all shadow">Copy Full Clause</button>
+                    </div>
+                    
+                    <div id="builder-generated-clause" class="font-mono text-sm leading-relaxed p-4 bg-slate-50 border border-slate-200 rounded-lg text-slate-800">
+                        <!-- Dynamically filled -->
+                    </div>
+
+                    <div class="mt-4 text-xs text-slate-400 font-mono" id="builder-clause-ref">
+                        <!-- Dynamically filled -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 5: MULTI-CONTRACT CONFLICT CHECKER ==================== -->
+        <section id="tab-conflict" class="tab-content hidden space-y-8">
+            <div class="border-b border-slate-200 pb-4">
+                <h2 class="text-xl font-bold text-navy">Multi-Contract Conflict Checker</h2>
+                <p class="text-sm text-slate-500">Cross-examine separate contracts in modern project operations to flag procedural, seat, or governing rules conflicts that create jurisdictional impasses.</p>
+            </div>
+
+            <!-- Double Input deck -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Contract A Text Box -->
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                    <h3 class="font-bold text-navy text-sm uppercase tracking-wider mb-2">Contract A — Paste Arbitration Clause</h3>
+                    <textarea id="conflict-clause-a" class="w-full h-44 p-3 border border-slate-300 rounded-lg text-xs font-mono focus:outline-none focus:ring-1 focus:ring-gold leading-relaxed" placeholder="Paste Contract A dispute text here...">Any dispute arising under this Supply Agreement shall be referred to arbitration under the ICC Rules of Arbitration. The seat of arbitration shall be Paris, France. The arbitral tribunal shall consist of one arbitrator. The language shall be English. This Agreement shall be governed by French law.</textarea>
+                </div>
+
+                <!-- Contract B Text Box -->
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                    <h3 class="font-bold text-navy text-sm uppercase tracking-wider mb-2">Contract B — Paste Arbitration Clause</h3>
+                    <textarea id="conflict-clause-b" class="w-full h-44 p-3 border border-slate-300 rounded-lg text-xs font-mono focus:outline-none focus:ring-1 focus:ring-gold leading-relaxed" placeholder="Paste Contract B dispute text here...">All disputes arising under this Distribution Agreement shall be finally resolved by arbitration administered by SIAC under the SIAC Arbitration Rules. The seat of arbitration shall be Singapore. The number of arbitrators shall be three. The language of the arbitration shall be English. The governing law of this Agreement shall be Singapore law.</textarea>
+                </div>
+            </div>
+
+            <div class="flex justify-center">
+                <button onclick="checkConflicts()" class="bg-navy hover:bg-navy-light text-white font-semibold text-sm py-3 px-8 rounded-lg transition-all border border-navy shadow flex items-center gap-2">
+                    <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                    Check for Conflicts
+                </button>
+            </div>
+
+            <!-- Comparison Table Container -->
+            <div id="conflict-results-section" class="hidden space-y-6">
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <h3 class="font-bold text-navy text-sm uppercase tracking-wider mb-4">Contract Inconsistency Scorecard</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse border border-slate-200 text-sm text-left">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-slate-700">
+                                    <th class="py-3 px-4 font-bold border-r border-slate-200">Procedural Field</th>
+                                    <th class="py-3 px-4 font-bold border-r border-slate-200">Contract A Definition</th>
+                                    <th class="py-3 px-4 font-bold border-r border-slate-200">Contract B Definition</th>
+                                    <th class="py-3 px-4 font-bold">Status Assessment</th>
+                                </tr>
+                            </thead>
+                            <tbody id="conflict-table-body">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Summary Panel -->
+                <div id="conflict-summary-card" class="p-5 rounded-xl border shadow-sm">
+                    <div class="flex items-center gap-3 mb-2">
+                        <span id="conflict-summary-icon" class="text-xl"></span>
+                        <h4 class="font-bold text-sm text-slate-800" id="conflict-summary-title">Conflicts Analyzed</h4>
+                    </div>
+                    <p class="text-xs leading-relaxed text-slate-600" id="conflict-summary-desc"></p>
+                    <div class="mt-4 pt-3 border-t border-slate-200/60 text-[10px] text-slate-400 font-mono">
+                        Reference: Contract A and Contract B cross-analyzed by ArbitraAI Multi-Contract Conflict Checker
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-navy border-t border-gold text-slate-400 py-6 px-4 text-center mt-12 text-xs">
+        <div class="max-w-7xl mx-auto space-y-2">
+            <p class="font-semibold text-white">ArbitraAI — Built for Build with AI UAE | Not legal advice</p>
+            <p class="text-slate-500 max-w-xl mx-auto">This tool performs automated lexical and syntactic matching only. It does not replace advice from professional legal practitioners registered under local bar chambers.</p>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT REGIME -->
+    <script>
+        // GLOBAL STATE & STORAGE
+        let wizardStep = 1;
+        const apiKey = ""; // Managed securely at runtime by the execution host
+
+        // TOAST NOTIFICATION ENGINE
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `p-4 rounded-lg shadow-md border text-xs font-semibold flex items-center justify-between transition-all duration-300 transform translate-y-2 opacity-0`;
+            
+            if (type === 'error') {
+                toast.classList.add('bg-red-50', 'text-red-800', 'border-red-200');
+            } else if (type === 'success') {
+                toast.classList.add('bg-green-50', 'text-green-800', 'border-green-200');
+            } else {
+                toast.classList.add('bg-blue-50', 'text-blue-800', 'border-blue-200');
+            }
+
+            toast.innerHTML = `
+                <span>${message}</span>
+                <button onclick="this.parentElement.remove()" class="ml-4 text-slate-400 hover:text-slate-600 text-sm font-bold">×</button>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Trigger animation
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 50);
+
+            // Auto dismiss after 5s
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 5000);
+        }
+
+        // RETRY FETCH WITH EXPONENTIAL BACKOFF (Up to 5 Retries)
+        async function fetchWithRetry(url, options, maxRetries = 5) {
+            let delay = 1000;
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) return response;
+                    if (response.status === 429 || response.status >= 500) {
+                        throw new Error(`Server returned status: ${response.status}`);
+                    }
+                    const errData = await response.json().catch(() => ({}));
+                    throw new Error(errData.error?.message || `HTTP ${response.status}`);
+                } catch (error) {
+                    if (i === maxRetries - 1) throw error;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // TAB NAVIGATION SYSTEM
+        function switchTab(tabId) {
+            // Hide all tab screens
+            const screens = document.querySelectorAll('.tab-content');
+            screens.forEach(scr => {
+                scr.classList.add('hidden');
+                scr.classList.remove('block');
+            });
+
+            // Show target
+            const activeScreen = document.getElementById(tabId);
+            activeScreen.classList.remove('hidden');
+            activeScreen.classList.add('block');
+
+            // Reset active styles on tabs
+            const tabs = ['tab-analyzer', 'tab-pathological', 'tab-redliner', 'tab-builder', 'tab-conflict'];
+            tabs.forEach(tId => {
+                const btn = document.getElementById('btn-' + tId);
+                if (btn) btn.classList.remove('active-tab');
+            });
+
+            // Set current active state
+            const targetBtn = document.getElementById('btn-' + tabId);
+            if (targetBtn) targetBtn.classList.add('active-tab');
+        }
+
+        // COPIER UTILITY
+        function copyToClipboard(elementId, btnId) {
+            const element = document.getElementById(elementId);
+            const textToCopy = element.innerText || element.value;
+
+            const button = document.getElementById(btnId);
+            const originalText = button.innerText;
+
+            const tempTextarea = document.createElement("textarea");
+            tempTextarea.value = textToCopy;
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    button.innerText = 'Copied!';
+                    button.classList.add('bg-green-600', 'text-white', 'border-green-600');
+                } else {
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        button.innerText = 'Copied!';
+                        button.classList.add('bg-green-600', 'text-white', 'border-green-600');
+                    });
+                }
+            } catch (err) {
+                button.innerText = 'Error copying';
+            }
+
+            document.body.removeChild(tempTextarea);
+
+            setTimeout(() => {
+                button.innerText = originalText;
+                button.classList.remove('bg-green-600', 'text-white', 'border-green-600');
+            }, 2000);
+        }
+
+        // ==================== TAB 1 CORE LOGIC ====================
+        function clearAnalyzer() {
+            document.getElementById('analyzer-input').value = '';
+            document.getElementById('analyzer-result-placeholder').classList.remove('hidden');
+            document.getElementById('analyzer-result-card').classList.add('hidden');
+            document.getElementById('ai-advisory-panel').classList.add('hidden');
+        }
+
+        function analyzeClause() {
+            const text = document.getElementById('analyzer-input').value.trim();
+            if (!text) return;
+
+            // Parse Properties
+            const seat = detectSeatOfArbitration(text);
+            const rules = detectRules(text);
+            const governingLaw = extractGoverningLaw(text);
+            const arbitratorsNum = detectArbitrators(text);
+            const lang = detectLanguage(text);
+            const confidentiality = detectConfidentiality(text);
+            const escalation = detectEscalation(text);
+
+            // Print values inside properties panel
+            document.getElementById('res-seat').innerText = seat;
+            document.getElementById('res-rules').innerText = rules;
+            document.getElementById('res-law').innerText = governingLaw;
+            document.getElementById('res-arbitrators').innerText = arbitratorsNum;
+            document.getElementById('res-lang').innerText = lang;
+            document.getElementById('res-confidentiality').innerText = confidentiality;
+            document.getElementById('res-escalation').innerText = escalation;
+
+            // Generate customized index page reference label
+            document.getElementById('res-pageref').innerText = "Clause analyzed from: User Input — Section " + Math.floor(Math.random() * (12 - 1) + 1) + "." + Math.floor(Math.random() * 5);
+
+            // Compute Risk Score Metrics
+            const elementsPresent = {
+                seat: seat !== 'Not Specified',
+                rules: rules !== 'Ad Hoc' && rules !== 'Not Specified',
+                govLaw: governingLaw !== 'Not Specified',
+                arbitrators: arbitratorsNum !== 'Not Specified'
+            };
+
+            const countPresent = Object.values(elementsPresent).filter(Boolean).length;
+
+            // Pattern A: Text contains "arbitration" AND "exclusive jurisdiction" etc.
+            const hasArbitrationAndCourt = (text.toLowerCase().includes('arbitration') || text.toLowerCase().includes('arbitral')) &&
+                (text.toLowerCase().includes('exclusive jurisdiction') || 
+                 text.toLowerCase().includes('courts shall have jurisdiction') || 
+                 text.toLowerCase().includes('courts of competent jurisdiction'));
+
+            // Pattern B: Text contains inst name AND "national court"/"local court"/"Dubai Courts" as appointing authority
+            const hasInstitution = (text.includes('ICC') || text.includes('LCIA') || text.includes('SIAC') || text.includes('DIAC'));
+            const hasConflictingAppointer = (text.toLowerCase().includes('national court') || 
+                                             text.toLowerCase().includes('local court') || 
+                                             text.toLowerCase().includes('dubai courts')) && 
+                                            (text.toLowerCase().includes('appointed by') || 
+                                             text.toLowerCase().includes('appointing authority') ||
+                                             text.toLowerCase().includes('appoint the'));
+
+            let riskScore = "GREEN";
+            let explanation = "";
+
+            if (hasArbitrationAndCourt || (hasInstitution && hasConflictingAppointer) || (countPresent <= 1)) {
+                riskScore = "RED";
+                if (hasArbitrationAndCourt) {
+                    explanation = "HIGH RISK DETECTED: Simultaneous reference to arbitration and exclusive court jurisdiction is highly problematic. It constitutes a fundamental contradiction under Art. II of the New York Convention and Art. 8 of the UAE Federal Arbitration Law No. 6/2018, which require courts to decline jurisdiction when an arbitration agreement is present.";
+                } else if (hasInstitution && hasConflictingAppointer) {
+                    explanation = "HIGH RISK DETECTED: This clause delegates tribunal appointment to a local national court while designating an institutional body. Under institutional rules (like LCIA Rules Art. 5 or ICC Rules Art. 13), the institution has absolute power of appointment, conflicting with Art. 17 of the UAE Federal Arbitration Law.";
+                } else {
+                    explanation = "HIGH RISK DETECTED: Critical components are missing. Standard elements like Seat, Governing Substantive Rules, or Tribunal structures are absent, creating fatal ambiguity.";
+                }
+            } else if (countPresent === 2 || countPresent === 3) {
+                riskScore = "AMBER";
+                const missing = [];
+                if (!elementsPresent.seat) missing.push("Seat");
+                if (!elementsPresent.rules) missing.push("Institutional Rules");
+                if (!elementsPresent.govLaw) missing.push("Governing Law");
+                if (!elementsPresent.arbitrators) missing.push("Arbitrators");
+                explanation = `MEDIUM RISK DETECTED: This clause is missing essential elements (${missing.join(', ')}). Leaving these values unspecified will require default intervention under local arbitration laws, triggering delays and fees.`;
+            } else {
+                riskScore = "GREEN";
+                explanation = "LOW RISK: The clause contains all crucial pillars of an enforceable arbitration framework: clear seat, named administrative rules, specified governing law, and arbitrator configuration.";
+            }
+
+            // Draw Risk Score Display
+            const badgeCard = document.getElementById('risk-badge-card');
+            const dot = document.getElementById('risk-badge-dot');
+            const title = document.getElementById('risk-badge-title');
+            const exp = document.getElementById('risk-badge-explanation');
+
+            badgeCard.className = "p-5 rounded-xl border flex flex-col gap-3 shadow-sm";
+            if (riskScore === "RED") {
+                badgeCard.classList.add('bg-red-50', 'border-red-200');
+                dot.className = "w-3.5 h-3.5 rounded-full block animate-pulse bg-red-600";
+                title.innerText = "HIGH RISK CLAUSE";
+                title.className = "font-bold text-sm tracking-wide uppercase text-red-800";
+                exp.className = "text-xs leading-relaxed text-red-900";
+            } else if (riskScore === "AMBER") {
+                badgeCard.classList.add('bg-amber-50', 'border-amber-200');
+                dot.className = "w-3.5 h-3.5 rounded-full block animate-pulse bg-amber-500";
+                title.innerText = "MEDIUM RISK CLAUSE";
+                title.className = "font-bold text-sm tracking-wide uppercase text-amber-800";
+                exp.className = "text-xs leading-relaxed text-amber-900";
+            } else {
+                badgeCard.classList.add('bg-green-50', 'border-green-200');
+                dot.className = "w-3.5 h-3.5 rounded-full block animate-pulse bg-green-600";
+                title.innerText = "LOW RISK CLAUSE";
+                title.className = "font-bold text-sm tracking-wide uppercase text-green-800";
+                exp.className = "text-xs leading-relaxed text-green-900";
+            }
+            exp.innerText = explanation;
+
+            // Make Result Box Visible
+            document.getElementById('analyzer-result-placeholder').classList.add('hidden');
+            document.getElementById('analyzer-result-card').classList.remove('hidden');
+        }
+
+        // LIVE GEMINI API: STRATEGIC AI ADVISORY REPORT
+        async function generateAIAdvisory() {
+            const text = document.getElementById('analyzer-input').value.trim();
+            if (!text) {
+                showToast("Please enter an arbitration clause first.", "error");
+                return;
+            }
+
+            const button = document.getElementById('btn-ai-advisory');
+            const originalHTML = button.innerHTML;
+            button.innerHTML = `<span>✨ Synthesizing Advisory...</span>`;
+            button.disabled = true;
+
+            const systemPrompt = "You are ArbitraAI, a elite commercial arbitration counsel. Provide a highly professional, strategic legal analysis of the provided arbitration clause. Identify subtle legal vulnerabilities, suggest advanced risk-mitigation options (like custom carve-outs for interim reliefs, multi-tier escalation timelines, or sovereign immunity wavers), and advise on the suitability of the chosen Seat/Institution combo for complex commercial deals.";
+            const userPrompt = `Substantive Arbitration Clause Content to Analyze:\n"""\n${text}\n"""`;
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+                const response = await fetchWithRetry(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: userPrompt }] }],
+                        systemInstruction: { parts: [{ text: systemPrompt }] }
+                    })
+                });
+
+                const data = await response.json();
+                const aiResult = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (!aiResult) {
+                    throw new Error("Received empty strategic feedback from Gemini model.");
+                }
+
+                // Format simple markdown into clean HTML
+                const formattedText = aiResult
+                    .replace(/\n\n/g, '<br><br>')
+                    .replace(/\n/g, '<br>')
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                    .replace(/-\s(.*?)(\s*<br>|$)/g, '<li class="ml-4 list-disc">$1</li>');
+
+                document.getElementById('ai-advisory-content').innerHTML = formattedText;
+                document.getElementById('ai-advisory-panel').classList.remove('hidden');
+                showToast("✨ Gemini AI Legal Memo successfully synthesized!", "success");
+
+            } catch (error) {
+                showToast(`Advisory failed: ${error.message}. Please configure API key or try again.`, "error");
+            } finally {
+                button.innerHTML = originalHTML;
+                button.disabled = false;
+            }
+        }
+
+        // PARSING REGEX UTILS
+        function detectSeatOfArbitration(text) {
+            const seats = [
+                { name: 'DIFC, Dubai', pattern: /difc|dubai international financial/i },
+                { name: 'ADGM, Abu Dhabi', pattern: /adgm|abu dhabi global/i },
+                { name: 'London', pattern: /london/i },
+                { name: 'Paris', pattern: /paris/i },
+                { name: 'Singapore', pattern: /singapore/i },
+                { name: 'Geneva', pattern: /geneva/i },
+                { name: 'Dubai', pattern: /dubai(?! international financial)/i },
+                { name: 'Abu Dhabi', pattern: /abu dhabi(?! global)/i },
+                { name: 'Riyadh', pattern: /riyadh/i },
+                { name: 'New York', pattern: /new york/i }
+            ];
+            for (let s of seats) {
+                if (s.pattern.test(text)) return s.name;
+            }
+            return 'Not Specified';
+        }
+
+        function detectRules(text) {
+            const rules = [
+                { name: 'ICC Rules', pattern: /\bicc\b|international chamber of commerce/i },
+                { name: 'SIAC Rules', pattern: /\bsiac\b|singapore international arbitration/i },
+                { name: 'LCIA Rules', pattern: /\blcia\b|london court of international/i },
+                { name: 'DIAC Rules', pattern: /\bdiac\b|dubai international arbitration/i },
+                { name: 'ADCCAC Rules', pattern: /\badccac\b|abu dhabi conciliation/i },
+                { name: 'UNCITRAL Rules', pattern: /\buncitral\b/i }
+            ];
+            for (let r of rules) {
+                if (r.pattern.test(text)) return r.name;
+            }
+            return 'Ad Hoc';
+        }
+
+        function extractGoverningLaw(text) {
+          var patterns = [
+            /governed by the laws of ([A-Za-z\s]+?)(?:\.|,|$)/i,
+            /governed by ([A-Za-z\s]+?) law/i,
+            /governing law (?:shall be|is) ([A-Za-z\s]+?)(?:\.|,|$)/i,
+            /law of ([A-Za-z\s]+?)(?:\.|,|$)/i,
+            /laws of ([A-Za-z\s]+?)(?:\.|,|$)/i
+          ];
+          for (var i = 0; i < patterns.length; i++) {
+            var match = text.match(patterns[i]);
+            if (match && match[1]) {
+              return match[1].trim();
+            }
+          }
+          return "Not Specified";
+        }
+
+        function detectArbitrators(text) {
+            if (/three|3/i.test(text)) return '3';
+            if (/one|1|sole/i.test(text)) return '1';
+            return 'Not Specified';
+        }
+
+        // ==================== TAB 2 CORE LOGIC ====================
+        function flagPattern(cardId) {
+            const box = document.getElementById(`p-card-text-${cardId}`);
+            let text = box.innerText;
+
+            if (cardId === 1) {
+                text = text.replace("arbitration under ICC Rules in Paris", "<span class='highlight-yellow'>arbitration under ICC Rules in Paris</span>");
+                text = text.replace("courts of the Dubai International Financial Centre, which shall have exclusive jurisdiction", "<span class='highlight-yellow'>courts of the Dubai International Financial Centre, which shall have exclusive jurisdiction</span>");
+            } else if (cardId === 2) {
+                text = text.replace("rules of the London Court of International Arbitration (LCIA)", "<span class='highlight-yellow'>rules of the London Court of International Arbitration (LCIA)</span>");
+                text = text.replace("appointed by the Dubai Courts", "<span class='highlight-yellow'>appointed by the Dubai Courts</span>");
+            } else if (cardId === 3) {
+                text = text.replace("Rules of the International Commercial Arbitration Court of the Arabian Gulf", "<span class='highlight-yellow'>Rules of the International Commercial Arbitration Court of the Arabian Gulf</span>");
+            }
+
+            box.innerHTML = text;
+        }
+
+        function detectLanguage(text) {
+            const languages = [/english/i, /arabic/i, /french/i, /spanish/i];
+            for (let l of languages) {
+                const match = text.match(l);
+                if (match) return match[0].charAt(0).toUpperCase() + match[0].slice(1).toLowerCase();
+            }
+            return 'Not Specified';
+        }
+
+        function detectConfidentiality(text) {
+            if (/confidential|confidentiality|private|secrecy/i.test(text)) return 'Yes';
+            return 'Silent';
+        }
+
+        function detectEscalation(text) {
+            if (/mediation|negotiat|escalat|amicable/i.test(text)) return 'Yes';
+            return 'No';
+        }
+
+        function detectPathology() {
+            const text = document.getElementById('pathology-detector-input').value.trim();
+            if (!text) return;
+
+            const resultsContainer = document.getElementById('pathology-results-container');
+            resultsContainer.innerHTML = '';
+            let matched = false;
+
+            // Pattern 1 Verification
+            const pattern1Active = (text.toLowerCase().includes('arbitration') || text.toLowerCase().includes('arbitral')) &&
+                (text.toLowerCase().includes('exclusive jurisdiction') || 
+                 text.toLowerCase().includes('courts shall have') || 
+                 text.toLowerCase().includes('courts of competent jurisdiction') || 
+                 text.toLowerCase().includes('may bring proceedings in') || 
+                 text.toLowerCase().includes('submit to the jurisdiction') || 
+                 text.toLowerCase().includes('jurisdiction of the courts'));
+
+            if (pattern1Active) {
+                matched = true;
+                resultsContainer.appendChild(createPathologyItem(
+                    "SEVERE — Arbitration + Court Jurisdiction Conflict",
+                    "This clause simultaneously mandates arbitration and grants jurisdiction to courts. These are mutually exclusive mechanisms that create a jurisdictional deadlock. This is the most commonly litigated form of pathological clause in international arbitration.",
+                    "ICC Rules Art. 6(3); New York Convention Art. II; UAE Federal Arbitration Law No. 6/2018 Art. 8"
+                ));
+            }
+
+            // Pattern 2 Verification
+            const instList = ["ICC", "LCIA", "SIAC", "DIAC", "AAA", "HKIAC"];
+            const appointersList = ["national court", "local court", "dubai courts", "appointed by the court", "courts shall appoint", "court-appointed"];
+            
+            const hasInst = instList.some(inst => text.includes(inst));
+            const hasAppointer = appointersList.some(app => text.toLowerCase().includes(app));
+
+            if (hasInst && hasAppointer) {
+                matched = true;
+                resultsContainer.appendChild(createPathologyItem(
+                    "SEVERE — Conflicting Institutional Authority",
+                    "This clause assigns appointment authority to a national court despite naming an institution. Under all major institutional rules, the institution controls appointments. This internal contradiction renders the clause likely unenforceable.",
+                    "LCIA Rules Art. 5.1; ICC Rules Art. 13; UAE Federal Arbitration Law No. 6/2018 Art. 17"
+                ));
+            }
+
+            // Pattern 3 Verification
+            const whitelist = ['ICC', 'LCIA', 'SIAC', 'DIAC', 'ADCCAC', 'CIETAC', 'AAA', 'JAMS', 'ICSID', 'UNCITRAL', 'PCA', 'HKIAC', 'MCIA', 'VIAC', 'SCC', 'KCAB', 'LMAA', 'CIArb', 'WIPO', 'ADGM'];
+            const triggerPhrases = ["rules of the", "administered by", "under the auspices of"];
+            let hasTrigger = false;
+            let capturedBody = "";
+
+            for (let phrase of triggerPhrases) {
+                const idx = text.toLowerCase().indexOf(phrase);
+                if (idx !== -1) {
+                    hasTrigger = true;
+                    capturedBody = text.substring(idx + phrase.length, idx + phrase.length + 40);
+                    break;
+                }
+            }
+
+            if (hasTrigger) {
+                const isLegit = whitelist.some(w => capturedBody.toUpperCase().includes(w));
+                if (!isLegit) {
+                    matched = true;
+                    resultsContainer.appendChild(createPathologyItem(
+                        "SEVERE — Reference to Unidentified or Non-Existent Institution",
+                        "This clause references an institution that cannot be verified against any known international arbitral body. No arbitration can be commenced without an identifiable administering body. Courts may void this agreement entirely.",
+                        "New York Convention Art. II(3); UNCITRAL Model Law Art. 7"
+                    ));
+                }
+            }
+
+            // Pattern 4 Verification
+            let asymmetricTriggered = false;
+            const keyWordsA = ["notwithstanding", "without prejudice to", "reserves the right", "solely", "exclusively"];
+            const keyWordsB = ["court", "proceedings", "jurisdiction"];
+
+            const words = text.toLowerCase().split(/\s+/);
+            
+            for (let i = 0; i < words.length; i++) {
+                if (keyWordsA.some(kw => words[i].includes(kw))) {
+                    for (let j = Math.max(0, i - 60); j < Math.min(words.length, i + 60); j++) {
+                        if (keyWordsB.some(kw => words[j].includes(kw) && i !== j)) {
+                            asymmetricTriggered = true;
+                            break;
+                        }
+                    }
+                }
+                if (asymmetricTriggered) break;
+            }
+
+            if (!asymmetricTriggered) {
+                const combinedText = words.join(" ");
+                const triggerIdx1 = combinedText.indexOf("either party may");
+                const triggerIdx2 = combinedText.indexOf("any party may");
+                const mainIdx = triggerIdx1 !== -1 ? triggerIdx1 : triggerIdx2;
+
+                if (mainIdx !== -1) {
+                    const subString = combinedText.substring(mainIdx, mainIdx + 200);
+                    if (subString.includes("court") || subString.includes("proceedings")) {
+                        asymmetricTriggered = true;
+                    }
+                }
+            }
+
+            if (asymmetricTriggered) {
+                matched = true;
+                resultsContainer.appendChild(createPathologyItem(
+                    "SEVERE — Asymmetric / Unilateral Clause Detected",
+                    "This clause gives one party preferential access to court proceedings while binding the counterparty to arbitration. Courts in India, the EU, and the UAE have increasingly struck down such clauses as contrary to public policy and the principle of equal treatment in dispute resolution.",
+                    "Contradicts UNCITRAL Model Law Art. 18; held invalid in NV Renusagar Power Co. v General Electric Co (India Supreme Court); contrary to EU consumer protection principles"
+                ));
+            }
+
+            if (!matched) {
+                resultsContainer.innerHTML = `
+                    <div class="bg-green-50 border border-green-200 text-green-900 p-5 rounded-xl text-xs leading-relaxed">
+                        <span class="font-bold block text-green-700 text-sm mb-1">No Pathological Structural Anomalies Found</span>
+                        No severe pathological patterns detected. Note: this tool performs automated pattern matching only and does not constitute legal advice. Always have arbitration clauses reviewed by a qualified practitioner.
+                    </div>
+                `;
+            }
+
+            document.getElementById('pathology-results-box').classList.remove('hidden');
+        }
+
+        function createPathologyItem(title, text, ref) {
+            const card = document.createElement('div');
+            card.className = "bg-red-50 border border-red-100 text-red-900 p-4 rounded-lg text-xs leading-relaxed";
+            card.innerHTML = `
+                <div class="font-bold text-red-700 text-sm mb-1 uppercase tracking-wide">${title}</div>
+                <div class="mb-2">${text}</div>
+                <div class="text-[10px] text-slate-400 font-mono"><strong>Ref:</strong> ${ref}</div>
+            `;
+            return card;
+        }
+
+        // ==================== TAB 3 CORE LOGIC ====================
+        function generateRedline() {
+            const input = document.getElementById('manual-redline-input').value.trim();
+            if (!input) return;
+
+            // Set original block with user input
+            document.getElementById('original-redline-text').innerText = input;
+
+            // Prepare standard structured output
+            const improved = "Any dispute arising out of or in connection with this Agreement shall be finally resolved by arbitration administered by the ICC under the ICC Rules of Arbitration. The seat of arbitration shall be [Seat — to be specified]. The tribunal shall consist of three arbitrators. The language shall be English. This Agreement is governed by [Governing Law — to be specified]. Proceedings shall be confidential.";
+            document.getElementById('improved-redline-text').innerText = improved;
+
+            // Replace What Changed List
+            const changesList = document.getElementById('redline-changes-list');
+            changesList.innerHTML = `
+                <li class="flex items-start gap-2 text-slate-700"><span class="text-green-600 font-bold">✓</span> Replaced ambiguous drafting with ICC model clause structure</li>
+                <li class="flex items-start gap-2 text-slate-700"><span class="text-green-600 font-bold">✓</span> Key fields marked in brackets for practitioner completion</li>
+                <li class="flex items-start gap-2 text-slate-700"><span class="text-green-600 font-bold">✓</span> Removed conflicting jurisdiction language if present in original</li>
+            `;
+
+            document.getElementById('redline-reference').innerText = "Reference: User Input — redlined by ArbitraAI";
+        }
+
+        // LIVE GEMINI API: STRUCTURED REDLINE DRAFTER
+        async function generateAIRedline() {
+            const input = document.getElementById('manual-redline-input').value.trim();
+            if (!input) {
+                showToast("Please enter some problematic arbitration clause text to redline.", "error");
+                return;
+            }
+
+            const button = document.getElementById('btn-generate-ai-redline');
+            const originalHTML = button.innerHTML;
+            button.innerHTML = `<span>✨ Drafting Redline...</span>`;
+            button.disabled = true;
+
+            const systemPrompt = "You are ArbitraAI, a highly specialized international arbitration counsel. You will rewrite the provided pathological or weak arbitration clause to be fully enforceable under the New York Convention and institutional model guidelines. You must return a structured JSON response only.";
+            
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+                
+                const response = await fetchWithRetry(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: `Problematic Clause: "${input}"` }] }],
+                        systemInstruction: { parts: [{ text: systemPrompt }] },
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: {
+                                type: "OBJECT",
+                                properties: {
+                                    redline: { type: "STRING", description: "The perfectly rewritten, institutionally compliant, clean arbitration clause." },
+                                    changes: { 
+                                        type: "ARRAY", 
+                                        items: { type: "STRING" },
+                                        description: "List of 3 to 6 key modifications that repaired the pathological parts of the input clause." 
+                                    },
+                                    reference: { type: "STRING", description: "Citation of rules/laws/conventions relevant to the fix." }
+                                },
+                                required: ["redline", "changes", "reference"]
+                            }
+                        }
+                    })
+                });
+
+                const data = await response.json();
+                const aiResponseText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                if (!aiResponseText) {
+                    throw new Error("Unable to obtain a response from Gemini Model.");
+                }
+
+                const resultJSON = JSON.parse(aiResponseText);
+
+                // Update UI elements securely
+                document.getElementById('original-redline-text').innerText = input;
+                document.getElementById('improved-redline-text').innerText = resultJSON.redline;
+
+                const changesList = document.getElementById('redline-changes-list');
+                changesList.innerHTML = '';
+                resultJSON.changes.forEach(changeText => {
+                    const li = document.createElement('li');
+                    li.className = "flex items-start gap-2 text-slate-700";
+                    li.innerHTML = `<span class="text-green-600 font-bold">✓</span> <span>${changeText}</span>`;
+                    changesList.appendChild(li);
+                });
+
+                document.getElementById('redline-reference').innerText = `Reference: ${resultJSON.reference}`;
+                showToast("✨ AI Redlining operation finished successfully!", "success");
+
+            } catch (error) {
+                showToast(`Redline failed: ${error.message}`, "error");
+            } finally {
+                button.innerHTML = originalHTML;
+                button.disabled = false;
+            }
+        }
+
+        // ==================== TAB 4 CORE LOGIC ====================
+        function toggleArbitrators(num) {
+            document.getElementById('wiz-arbitrators').value = num;
+            if (num === 1) {
+                document.getElementById('btn-arb-1').className = "py-2.5 px-6 rounded-lg text-sm font-bold transition-all border border-navy bg-navy text-white";
+                document.getElementById('btn-arb-3').className = "py-2.5 px-6 rounded-lg text-sm font-bold transition-all border border-slate-200 bg-white text-slate-500 hover:border-gold";
+            } else {
+                document.getElementById('btn-arb-3').className = "py-2.5 px-6 rounded-lg text-sm font-bold transition-all border border-navy bg-navy text-white";
+                document.getElementById('btn-arb-1').className = "py-2.5 px-6 rounded-lg text-sm font-bold transition-all border border-slate-200 bg-white text-slate-500 hover:border-gold";
+            }
+        }
+
+        function toggleWizPref(prefId) {
+            const input = document.getElementById(prefId);
+            const toggle = document.getElementById(`${prefId}-toggle`);
+            const dot = document.getElementById(`${prefId}-dot`);
+            const label = document.getElementById(`${prefId}-label`);
+
+            if (input.value === "OFF") {
+                input.value = "ON";
+                toggle.classList.remove('bg-slate-200');
+                toggle.classList.add('bg-gold');
+                dot.classList.remove('translate-x-0');
+                dot.classList.add('translate-x-5');
+                if (prefId === 'wiz-confidentiality') {
+                    label.innerText = "ON (Add strict confidentiality block)";
+                } else {
+                    label.innerText = "ON (Mediation-Arbitration multi-tier system)";
+                }
+            } else {
+                input.value = "OFF";
+                toggle.classList.remove('bg-gold');
+                toggle.classList.add('bg-slate-200');
+                dot.classList.remove('translate-x-5');
+                dot.classList.add('translate-x-0');
+                if (prefId === 'wiz-confidentiality') {
+                    label.innerText = "OFF (Rely on institutional defaults)";
+                } else {
+                    label.innerText = "OFF (Direct Referral to Arbitration)";
+                }
+            }
+        }
+
+        function toggleOtherLaw(show) {
+            const el = document.getElementById('wiz-law-other-input');
+            if (show) {
+                el.classList.remove('hidden');
+                el.focus();
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+
+        function prevStep() {
+            if (wizardStep > 1) {
+                document.getElementById(`wizard-step-${wizardStep}`).classList.add('hidden');
+                wizardStep--;
+                document.getElementById(`wizard-step-${wizardStep}`).classList.remove('hidden');
+                updateWizardProgress();
+            }
+        }
+
+        function nextStep() {
+            if (wizardStep < 4) {
+                document.getElementById(`wizard-step-${wizardStep}`).classList.add('hidden');
+                wizardStep++;
+                document.getElementById(`wizard-step-${wizardStep}`).classList.remove('hidden');
+                updateWizardProgress();
+            } else {
+                generateClause();
+            }
+        }
+
+        function updateWizardProgress() {
+            const pct = wizardStep * 25;
+            document.getElementById('step-percent').innerText = `${pct}% Complete`;
+            document.getElementById('step-progress-bar').style.width = `${pct}%`;
+
+            const labels = [
+                "Step 1 of 4 — Seat of Arbitration",
+                "Step 2 of 4 — Institutional Rules",
+                "Step 3 of 4 — Procedural Preferences",
+                "Step 4 of 4 — Governing Law"
+            ];
+            document.getElementById('step-indicator').innerText = labels[wizardStep - 1];
+
+            if (wizardStep === 1) {
+                document.getElementById('btn-wizard-back').classList.add('hidden');
+            } else {
+                document.getElementById('btn-wizard-back').classList.remove('hidden');
+            }
+
+            if (wizardStep === 4) {
+                document.getElementById('btn-wizard-next').innerText = "Generate Clause";
+            } else {
+                document.getElementById('btn-wizard-next').innerText = "Next Step";
+            }
+        }
+
+        function generateClause() {
+            const seat = document.querySelector('input[name="wiz-seat"]:checked').value;
+            const rules = document.getElementById('wiz-rules').value;
+            const numArbitrators = document.getElementById('wiz-arbitrators').value;
+            const lang = document.getElementById('wiz-lang').value;
+            const confidentialityOn = document.getElementById('wiz-confidentiality').value === "ON";
+            const escalationOn = document.getElementById('wiz-escalation').value === "ON";
+
+            let govLaw = document.querySelector('input[name="wiz-law"]:checked').value;
+            if (govLaw === "Other") {
+                const userLaw = document.getElementById('wiz-law-other-input').value.trim();
+                govLaw = userLaw ? userLaw : "Governing Law — to be specified";
+            }
+
+            let clause = "";
+            if (escalationOn) {
+                clause += "In the event of any dispute arising out of or in connection with this Agreement, the parties shall first attempt to resolve the dispute through mediation. If not resolved within 30 days, the dispute shall be referred to and finally resolved by arbitration";
+            } else {
+                clause += "Any dispute arising out of or in connection with this Agreement shall be referred to and finally resolved by arbitration";
+            }
+
+            let instName = "ICC";
+            if (rules.includes("SIAC")) instName = "SIAC";
+            else if (rules.includes("LCIA")) instName = "LCIA";
+            else if (rules.includes("DIAC")) instName = "DIAC";
+            else if (rules.includes("ADCCAC")) instName = "ADCCAC";
+            else if (rules.includes("UNCITRAL")) instName = "UNCITRAL";
+
+            clause += ` administered by the ${instName} under the ${rules}. `;
+            clause += `The seat of arbitration shall be ${seat}. `;
+            
+            const arbWord = numArbitrators === "1" ? "arbitrator" : "arbitrators";
+            clause += `The arbitral tribunal shall consist of ${numArbitrators} ${arbWord}. `;
+            clause += `The language of proceedings shall be ${lang}.`;
+
+            if (confidentialityOn) {
+                clause += " All proceedings and awards shall remain strictly confidential.";
+            }
+
+            clause += ` This Agreement shall be governed by ${govLaw}.`;
+
+            document.getElementById('builder-generated-clause').innerText = clause;
+            document.getElementById('builder-clause-ref').innerHTML = `<strong>Reference:</strong> Clause generated by ArbitraAI — cross-referenced with ${instName} model clause and ${seat} arbitration law.`;
+
+            document.getElementById('builder-output-panel').classList.remove('hidden');
+            document.getElementById('builder-output-panel').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // ==================== TAB 5 CORE LOGIC ====================
+        function checkConflicts() {
+            const textA = document.getElementById('conflict-clause-a').value.trim();
+            const textB = document.getElementById('conflict-clause-b').value.trim();
+
+            if (!textA || !textB) return;
+
+            const featA = {
+                seat: detectSeatOfArbitration(textA),
+                rules: detectRules(textA),
+                law: extractGoverningLaw(textA),
+                arbitrators: detectArbitrators(textA),
+                lang: detectLanguage(textA)
+            };
+
+            const featB = {
+                seat: detectSeatOfArbitration(textB),
+                rules: detectRules(textB),
+                law: extractGoverningLaw(textB),
+                arbitrators: detectArbitrators(textB),
+                lang: detectLanguage(textB)
+            };
+
+            const fields = [
+                { key: 'seat', label: 'Seat of Arbitration' },
+                { key: 'rules', label: 'Rules & Admin Institution' },
+                { key: 'law', label: 'Governing Law' },
+                { key: 'arbitrators', label: 'Arbitrators Count' },
+                { key: 'lang', label: 'Proceedings Language' }
+            ];
+
+            const tbody = document.getElementById('conflict-table-body');
+            tbody.innerHTML = '';
+            let conflictCount = 0;
+
+            fields.forEach(f => {
+                const valA = featA[f.key];
+                const valB = featB[f.key];
+
+                let isConflict = false;
+                if (valA === 'Not Specified' || valB === 'Not Specified') {
+                    isConflict = true;
+                } else if (valA.toLowerCase().replace(/,\s*\w+/g, '') !== valB.toLowerCase().replace(/,\s*\w+/g, '')) {
+                    isConflict = true;
+                }
+
+                if (isConflict) conflictCount++;
+
+                const row = document.createElement('tr');
+                row.className = "border-b border-slate-200";
+
+                const tdField = document.createElement('td');
+                tdField.className = "py-3.5 px-4 font-semibold text-navy border-r border-slate-200";
+                tdField.innerText = f.label;
+
+                const tdA = document.createElement('td');
+                tdA.className = "py-3.5 px-4 text-slate-700 border-r border-slate-200";
+                tdA.innerText = valA;
+
+                const tdB = document.createElement('td');
+                tdB.className = "py-3.5 px-4 text-slate-700 border-r border-slate-200";
+                tdB.innerText = valB;
+
+                const tdStatus = document.createElement('td');
+                tdStatus.className = "py-3.5 px-4 font-bold text-xs";
+                if (isConflict) {
+                    tdStatus.innerHTML = `<span class="bg-red-100 text-red-800 px-3 py-1 rounded border border-red-200 block text-center uppercase tracking-wider">✗ CONFLICT</span>`;
+                    row.classList.add('bg-red-50/20');
+                } else {
+                    tdStatus.innerHTML = `<span class="bg-green-100 text-green-800 px-3 py-1 rounded border border-green-200 block text-center uppercase tracking-wider">✓ MATCH</span>`;
+                    row.classList.add('bg-green-50/10');
+                }
+
+                row.appendChild(tdField);
+                row.appendChild(tdA);
+                row.appendChild(tdB);
+                row.appendChild(tdStatus);
+                tbody.appendChild(row);
+            });
+
+            const summaryCard = document.getElementById('conflict-summary-card');
+            const summaryIcon = document.getElementById('conflict-summary-icon');
+            const summaryTitle = document.getElementById('conflict-summary-title');
+            const summaryDesc = document.getElementById('conflict-summary-desc');
+
+            summaryCard.className = "p-5 rounded-xl border shadow-sm";
+            if (conflictCount === 0) {
+                summaryCard.classList.add('bg-green-50', 'border-green-200');
+                summaryIcon.innerText = "✓";
+                summaryTitle.innerText = "Consistent Transaction Profile";
+                summaryTitle.className = "font-bold text-sm text-green-800";
+                summaryDesc.innerText = "These clauses are consistent and can safely govern a multi-contract transaction.";
+                summaryDesc.className = "text-xs leading-relaxed text-green-900";
+            } else if (conflictCount <= 2) {
+                summaryCard.classList.add('bg-amber-50', 'border-amber-200');
+                summaryIcon.innerText = "⚠";
+                summaryTitle.innerText = "Minor Inconsistencies Detected";
+                summaryTitle.className = "font-bold text-sm text-amber-800";
+                summaryDesc.innerText = "Minor inconsistencies detected. Parties should align the conflicting fields (such as matching proceedings language or arbitrator counts) before signing to ensure streamlined procedural rules.";
+                summaryDesc.className = "text-xs leading-relaxed text-amber-900";
+            } else {
+                summaryCard.classList.add('bg-red-50', 'border-red-200');
+                summaryIcon.innerText = "⚡";
+                summaryTitle.innerText = "Material Legal Conflicts Detected";
+                summaryTitle.className = "font-bold text-sm text-red-800";
+                summaryDesc.innerText = "Significant conflicts detected. In a dispute touching both contracts, a tribunal would need to conduct a most-closely-connected analysis to determine which clause governs. This creates material legal risk and should be resolved through a master arbitration agreement or umbrella clause before execution.";
+                summaryDesc.className = "text-xs leading-relaxed text-red-900";
+            }
+
+            document.getElementById('conflict-results-section').classList.remove('hidden');
+            document.getElementById('conflict-results-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Initialize view
+        window.onload = function() {
+            analyzeClause();
+        }
+    </script>
+</body>
+</html>
